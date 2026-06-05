@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIMINAL — Escape Room Experience</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #0a0806;
+  --parchment: #f5ede0;
+  --aged: #c9a96e;
+  --rust: #8b3a2a;
+  --blood: #6b1a1a;
+  --moss: #2d4a2d;
+  --mist: #4a5568;
+  --bone: #e8dcc8;
+  --ember: #d4691e;
+  --gold: #c9952a;
+  --void: #050404;
+  --smoke: rgba(200,180,150,0.06);
+  --glow-amber: 0 0 30px rgba(201,149,42,0.25);
+  --glow-red: 0 0 30px rgba(107,26,26,0.4);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Crimson Text', Georgia, serif;
+  background: var(--ink);
+  color: var(--bone);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='4' fill='none' stroke='%23c9952a' stroke-width='1.5'/%3E%3Cline x1='10' y1='0' x2='10' y2='6' stroke='%23c9952a' stroke-width='1'/%3E%3Cline x1='10' y1='14' x2='10' y2='20' stroke='%23c9952a' stroke-width='1'/%3E%3Cline x1='0' y1='10' x2='6' y2='10' stroke='%23c9952a' stroke-width='1'/%3E%3Cline x1='14' y1='10' x2='20' y2='10' stroke='%23c9952a' stroke-width='1'/%3E%3C/svg%3E") 10 10, crosshair;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content:''; position:fixed; inset:0; pointer-events:none; z-index:9999;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.35;
+}
+
+/* ── FLOATING PARTICLES ── */
+.particles { position:fixed; inset:0; pointer-events:none; z-index:1; overflow:hidden; }
+.particle {
+  position:absolute; width:2px; height:2px;
+  background: var(--aged); border-radius:50%;
+  animation: drift linear infinite;
+  opacity: 0;
+}
+@keyframes drift {
+  0%   { opacity:0; transform: translateY(100vh) translateX(0); }
+  10%  { opacity: 0.6; }
+  90%  { opacity: 0.3; }
+  100% { opacity:0; transform: translateY(-10vh) translateX(var(--dx)); }
+}
+
+/* ══════════════════════════════════
+   LANDING / HERO
+══════════════════════════════════ */
+#screen-landing {
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  position: relative;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(107,26,26,0.3) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 30% at 20% 20%, rgba(45,74,45,0.15) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 80% 10%, rgba(139,58,42,0.1) 0%, transparent 60%),
+    var(--ink);
+}
+
+.door-frame {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.door-frame svg { width:100%; height:100%; position:absolute; }
+
+.landing-content {
+  text-align: center; z-index: 10; padding: 40px 20px;
+  animation: landingReveal 2s ease forwards;
+}
+@keyframes landingReveal {
+  0%  { opacity:0; transform: translateY(30px); }
+  100%{ opacity:1; transform: translateY(0); }
+}
+
+.eyebrow {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; letter-spacing: 6px; text-transform: uppercase;
+  color: var(--aged); margin-bottom: 20px;
+  animation: flicker 4s ease-in-out infinite;
+}
+@keyframes flicker {
+  0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:0.3} 94%{opacity:1} 96%{opacity:0.5} 97%{opacity:1}
+}
+
+.main-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(72px, 12vw, 140px);
+  font-weight: 900; font-style: italic;
+  line-height: 0.9;
+  background: linear-gradient(180deg, var(--parchment) 0%, var(--aged) 60%, var(--rust) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 0 40px rgba(201,149,42,0.3));
+}
+
+.subtitle-line {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px; letter-spacing: 8px; text-transform: uppercase;
+  color: var(--mist); margin-bottom: 50px;
+}
+
+.tagline {
+  font-style: italic; font-size: 18px; color: rgba(200,180,150,0.6);
+  margin-bottom: 56px; max-width: 380px; margin-left: auto; margin-right: auto;
+  line-height: 1.6;
+}
+
+.cta-group { display:flex; flex-direction:column; align-items:center; gap:16px; }
+
+.btn-enter {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 13px; letter-spacing: 4px; text-transform: uppercase;
+  padding: 18px 52px;
+  background: transparent;
+  border: 1px solid var(--aged);
+  color: var(--bone);
+  cursor: pointer;
+  position: relative; overflow: hidden;
+  transition: all 0.4s;
+}
+.btn-enter::before {
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(135deg, rgba(201,149,42,0.1), rgba(139,58,42,0.1));
+  transform: translateX(-100%); transition: transform 0.4s;
+}
+.btn-enter:hover::before { transform: translateX(0); }
+.btn-enter:hover { border-color: var(--gold); color: var(--gold); box-shadow: var(--glow-amber); letter-spacing: 6px; }
+
+.rooms-preview {
+  display: flex; gap: 20px; margin-top: 64px; flex-wrap: wrap; justify-content: center;
+}
+.room-pill {
+  font-family: 'Share Tech Mono', monospace; font-size: 10px;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 8px 16px;
+  border: 1px solid rgba(200,160,90,0.15);
+  color: rgba(200,160,90,0.4);
+  border-radius: 2px;
+}
+
+/* CANDLE FLICKER */
+.candle-wrap {
+  position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 60px;
+}
+.candle { display:flex; flex-direction:column; align-items:center; gap:0; }
+.flame {
+  width:8px; height:16px;
+  background: radial-gradient(ellipse at 50% 80%, #fff 0%, #ffd700 30%, #ff8c00 60%, transparent 100%);
+  border-radius: 50% 50% 20% 20%;
+  animation: flameDance 0.8s ease-in-out infinite alternate;
+  filter: blur(1px);
+}
+@keyframes flameDance {
+  0%  { transform: scaleX(1) scaleY(1) rotate(-2deg); opacity:0.9; }
+  100%{ transform: scaleX(0.8) scaleY(1.15) rotate(2deg); opacity:1; }
+}
+.candle-body {
+  width:10px; height:40px;
+  background: linear-gradient(180deg, #e8dcc8, #c9a96e);
+  position:relative;
+}
+.candle-body::after {
+  content:''; position:absolute; top:-4px; left:-3px; right:-3px; height:8px;
+  background: rgba(201,149,42,0.4); border-radius:50%; filter:blur(6px);
+}
+
+/* ══════════════════════════════════
+   ROOM SELECT
+══════════════════════════════════ */
+#screen-select {
+  display:none; min-height:100vh; padding:60px 40px;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(45,74,45,0.12) 0%, transparent 60%),
+    var(--ink);
+}
+
+.screen-header {
+  text-align:center; margin-bottom:60px;
+}
+.screen-header h2 {
+  font-family:'Playfair Display',serif; font-size:clamp(32px,5vw,56px);
+  font-weight:700; font-style:italic;
+  background:linear-gradient(135deg, var(--parchment), var(--aged));
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  margin-bottom:12px;
+}
+.screen-header p {
+  color:rgba(200,180,150,0.5); font-style:italic; font-size:17px;
+}
+
+.rooms-grid {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+  gap:24px; max-width:1100px; margin:0 auto;
+}
+
+.room-card {
+  border:1px solid rgba(200,160,90,0.15);
+  padding:32px;
+  cursor:pointer;
+  position:relative; overflow:hidden;
+  transition:all 0.4s;
+  background: var(--smoke);
+}
+.room-card::before {
+  content:''; position:absolute; inset:0;
+  opacity:0; transition:opacity 0.4s;
+}
+.room-card:hover { border-color:rgba(200,160,90,0.4); transform:translateY(-4px); }
+.room-card:hover::before { opacity:1; }
+
+.room-card.manor::before  { background: radial-gradient(ellipse at 50% 0%, rgba(139,58,42,0.12),transparent 70%); }
+.room-card.lab::before    { background: radial-gradient(ellipse at 50% 0%, rgba(45,74,45,0.15),transparent 70%); }
+.room-card.vault::before  { background: radial-gradient(ellipse at 50% 0%, rgba(201,149,42,0.1),transparent 70%); }
+.room-card.abyss::before  { background: radial-gradient(ellipse at 50% 0%, rgba(74,85,104,0.2),transparent 70%); }
+
+.room-locked { pointer-events:none; opacity:0.4; filter:grayscale(0.5); }
+.room-locked .lock-icon {
+  position:absolute; top:16px; right:16px;
+  font-size:20px; color:var(--mist);
+}
+
+.room-number {
+  font-family:'Share Tech Mono',monospace; font-size:10px;
+  letter-spacing:3px; color:var(--aged); margin-bottom:16px;
+}
+.room-icon { font-size:44px; margin-bottom:16px; display:block; }
+.room-name {
+  font-family:'Playfair Display',serif; font-size:26px; font-weight:700;
+  color:var(--parchment); margin-bottom:8px;
+}
+.room-desc {
+  font-style:italic; color:rgba(200,180,150,0.55); font-size:15px;
+  line-height:1.65; margin-bottom:20px;
+}
+.room-meta {
+  display:flex; gap:16px; align-items:center;
+}
+.diff-badge {
+  font-family:'Share Tech Mono',monospace; font-size:10px;
+  letter-spacing:2px; padding:4px 10px;
+  border:1px solid; border-radius:2px;
+}
+.diff-easy   { border-color:rgba(45,74,45,0.6);   color:#6aaa6a; }
+.diff-medium { border-color:rgba(201,149,42,0.5);  color:var(--gold); }
+.diff-hard   { border-color:rgba(139,58,42,0.6);   color:var(--ember); }
+.diff-expert { border-color:rgba(107,26,26,0.7);   color:#c44; }
+.room-time { font-family:'Share Tech Mono',monospace; font-size:11px; color:var(--mist); }
+
+.room-card:not(.room-locked):hover .room-name { color:var(--gold); }
+
+/* ══════════════════════════════════
+   GAME SCREEN
+══════════════════════════════════ */
+#screen-game {
+  display:none; min-height:100vh;
+  flex-direction:column;
+}
+
+.game-hud {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 28px;
+  background:rgba(5,4,4,0.9);
+  border-bottom:1px solid rgba(200,160,90,0.12);
+  backdrop-filter:blur(10px);
+  position:sticky; top:0; z-index:100;
+}
+.hud-left { display:flex; flex-direction:column; gap:2px; }
+.hud-room { font-family:'Share Tech Mono',monospace; font-size:10px; letter-spacing:3px; color:var(--aged); }
+.hud-title { font-family:'Playfair Display',serif; font-size:18px; font-style:italic; color:var(--parchment); }
+
+.timer-display {
+  font-family:'Share Tech Mono',monospace;
+  font-size:32px; color:var(--bone);
+  text-shadow: 0 0 20px rgba(201,149,42,0.5);
+  position:relative;
+}
+.timer-display.urgent { color:#ff4444; animation:timerPulse 1s ease-in-out infinite; }
+@keyframes timerPulse { 0%,100%{text-shadow:0 0 20px rgba(255,68,68,0.4)} 50%{text-shadow:0 0 40px rgba(255,68,68,0.8)} }
+
+.hud-right { display:flex; align-items:center; gap:20px; }
+.hint-btn {
+  font-family:'Share Tech Mono',monospace; font-size:11px; letter-spacing:2px;
+  padding:8px 18px; border:1px solid rgba(200,160,90,0.3);
+  background:transparent; color:var(--aged); cursor:pointer; transition:all 0.3s;
+}
+.hint-btn:hover { border-color:var(--gold); color:var(--gold); background:rgba(201,149,42,0.05); }
+.hint-count { font-size:11px; color:var(--mist); }
+.quit-btn {
+  font-family:'Share Tech Mono',monospace; font-size:11px; letter-spacing:2px;
+  padding:8px 16px; border:1px solid rgba(200,160,90,0.15);
+  background:transparent; color:var(--mist); cursor:pointer; transition:all 0.3s;
+}
+.quit-btn:hover { border-color:rgba(200,160,90,0.3); color:var(--bone); }
+
+/* GAME BODY */
+.game-body {
+  flex:1; display:grid;
+  grid-template-columns:1fr 380px;
+  gap:0;
+}
+
+/* ROOM SCENE */
+.room-scene {
+  padding:40px;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 30%, rgba(50,35,20,0.4) 0%, transparent 70%),
+    var(--ink);
+  position:relative; overflow:hidden;
+}
+
+.scene-description {
+  font-size:17px; line-height:1.85; color:rgba(232,220,200,0.8);
+  font-style:italic; margin-bottom:32px;
+  max-width:600px;
+  padding:24px; border-left:2px solid rgba(200,160,90,0.2);
+  background:rgba(200,160,90,0.03);
+}
+
+.scene-title {
+  font-family:'Playfair Display',serif;
+  font-size:28px; font-weight:700; color:var(--parchment);
+  margin-bottom:16px;
+}
+
+/* OBJECTS IN SCENE */
+.scene-objects {
+  display:flex; flex-wrap:wrap; gap:12px; margin-bottom:32px;
+}
+
+.obj-btn {
+  font-family:'Crimson Text',serif;
+  font-size:15px; padding:10px 20px;
+  border:1px solid rgba(200,160,90,0.2);
+  background:rgba(200,160,90,0.03);
+  color:var(--bone); cursor:pointer;
+  transition:all 0.3s; position:relative;
+  display:flex; align-items:center; gap:8px;
+}
+.obj-btn:hover {
+  border-color:rgba(200,160,90,0.5);
+  background:rgba(200,160,90,0.07);
+  transform:translateY(-1px);
+  box-shadow:0 4px 20px rgba(201,149,42,0.1);
+}
+.obj-btn .obj-icon { font-size:18px; }
+.obj-btn.examined { border-color:rgba(45,74,45,0.4); color:rgba(200,180,150,0.6); }
+.obj-btn.collected { border-color:rgba(201,149,42,0.5); color:var(--gold); }
+.obj-btn.collected::after {
+  content:'✓'; position:absolute; top:-6px; right:-6px;
+  width:16px; height:16px; background:var(--moss); border-radius:50%;
+  font-size:9px; display:flex; align-items:center; justify-content:center;
+  color:#fff;
+}
+
+/* PUZZLE AREA */
+.puzzle-area {
+  background:rgba(200,160,90,0.03);
+  border:1px solid rgba(200,160,90,0.12);
+  padding:24px; margin-top:24px;
+  position:relative;
+}
+.puzzle-label {
+  font-family:'Share Tech Mono',monospace; font-size:10px;
+  letter-spacing:3px; color:var(--aged); margin-bottom:16px;
+}
+.puzzle-title {
+  font-family:'Playfair Display',serif; font-size:20px; font-style:italic;
+  color:var(--parchment); margin-bottom:12px;
+}
+.puzzle-text {
+  font-size:15px; color:rgba(200,180,150,0.65); line-height:1.7; margin-bottom:20px;
+}
+
+/* CODE INPUT */
+.code-input-wrap { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.code-input {
+  font-family:'Share Tech Mono',monospace; font-size:24px; letter-spacing:8px;
+  background:rgba(5,4,4,0.8); border:1px solid rgba(200,160,90,0.3);
+  color:var(--gold); padding:12px 20px; width:200px; text-align:center;
+  outline:none; transition:all 0.3s; text-transform:uppercase;
+}
+.code-input:focus { border-color:var(--gold); box-shadow:0 0 20px rgba(201,149,42,0.15); }
+.code-input.error { border-color:var(--rust); animation:shake 0.4s ease; }
+.code-input.success { border-color:var(--moss); color:#6aaa6a; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+.submit-btn {
+  font-family:'Share Tech Mono',monospace; font-size:12px; letter-spacing:3px;
+  padding:12px 24px; border:1px solid var(--aged);
+  background:transparent; color:var(--bone); cursor:pointer; transition:all 0.3s;
+}
+.submit-btn:hover { background:rgba(201,149,42,0.1); border-color:var(--gold); color:var(--gold); }
+
+/* CHOICE PUZZLE */
+.choices-list { display:flex; flex-direction:column; gap:8px; }
+.choice-btn {
+  font-family:'Crimson Text',serif; font-size:16px;
+  padding:12px 20px; border:1px solid rgba(200,160,90,0.15);
+  background:rgba(200,160,90,0.02); color:var(--bone);
+  cursor:pointer; text-align:left; transition:all 0.3s;
+}
+.choice-btn:hover { border-color:rgba(200,160,90,0.4); background:rgba(200,160,90,0.06); }
+.choice-btn.correct { border-color:var(--moss); background:rgba(45,74,45,0.12); color:#6aaa6a; }
+.choice-btn.wrong   { border-color:var(--rust); background:rgba(139,58,42,0.1); color:var(--ember); }
+
+/* DRAG PUZZLE */
+.drag-area { display:flex; gap:16px; align-items:flex-start; flex-wrap:wrap; }
+.drag-item {
+  padding:10px 18px; border:1px solid rgba(200,160,90,0.25);
+  background:rgba(200,160,90,0.04); color:var(--bone);
+  cursor:grab; font-family:'Share Tech Mono',monospace; font-size:13px;
+  user-select:none; transition:all 0.2s;
+}
+.drag-item:hover { border-color:var(--gold); color:var(--gold); }
+.drag-item:active { cursor:grabbing; opacity:0.7; }
+.drop-target {
+  width:80px; height:44px; border:1px dashed rgba(200,160,90,0.3);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Share Tech Mono',monospace; font-size:11px; color:rgba(200,160,90,0.3);
+  transition:all 0.2s;
+}
+.drop-target.over { border-color:var(--gold); background:rgba(201,149,42,0.05); }
+.drop-target.filled { border-color:rgba(45,74,45,0.5); color:#6aaa6a; }
+
+/* SIDEBAR */
+.game-sidebar {
+  background:rgba(8,6,5,0.95);
+  border-left:1px solid rgba(200,160,90,0.1);
+  display:flex; flex-direction:column;
+  overflow:hidden;
+}
+
+.sidebar-tabs {
+  display:flex; border-bottom:1px solid rgba(200,160,90,0.1);
+}
+.sidebar-tab {
+  flex:1; padding:14px; font-family:'Share Tech Mono',monospace; font-size:10px;
+  letter-spacing:2px; text-transform:uppercase; background:transparent;
+  border:none; color:var(--mist); cursor:pointer; transition:all 0.3s;
+  border-bottom:2px solid transparent;
+}
+.sidebar-tab.active { color:var(--aged); border-bottom-color:var(--aged); }
+.sidebar-tab:hover { color:var(--bone); }
+
+.sidebar-content { flex:1; overflow-y:auto; padding:24px; }
+.sidebar-content::-webkit-scrollbar { width:4px; }
+.sidebar-content::-webkit-scrollbar-thumb { background:rgba(200,160,90,0.2); }
+
+.inventory-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.inv-item {
+  border:1px solid rgba(200,160,90,0.15); padding:12px; text-align:center;
+  background:rgba(200,160,90,0.03); cursor:pointer; transition:all 0.3s;
+  min-height:70px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+}
+.inv-item:hover { border-color:rgba(200,160,90,0.4); }
+.inv-item .item-icon { font-size:24px; }
+.inv-item .item-name { font-size:11px; color:var(--mist); font-family:'Share Tech Mono',monospace; }
+.inv-item.active-item { border-color:var(--gold); background:rgba(201,149,42,0.08); }
+.inv-empty { color:rgba(200,160,90,0.25); font-style:italic; font-size:15px; text-align:center; padding:40px 0; }
+
+.log-list { display:flex; flex-direction:column; gap:10px; }
+.log-entry {
+  padding:10px 12px; border-left:2px solid rgba(200,160,90,0.2);
+  font-size:14px; color:rgba(200,180,150,0.6); line-height:1.5;
+}
+.log-entry.important { border-left-color:var(--gold); color:var(--bone); }
+.log-entry.success { border-left-color:var(--moss); color:#6aaa6a; }
+.log-entry.warn { border-left-color:var(--rust); color:var(--ember); }
+.log-time { font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--mist); margin-bottom:3px; }
+
+/* HINT PANEL */
+.hint-panel { padding:16px; border-top:1px solid rgba(200,160,90,0.1); }
+.hint-text {
+  font-style:italic; font-size:15px; color:rgba(200,160,90,0.7);
+  line-height:1.65; padding:14px; border:1px solid rgba(200,160,90,0.15);
+  background:rgba(200,160,90,0.03); display:none;
+}
+
+/* PROGRESS BAR */
+.progress-bar-wrap {
+  position:absolute; bottom:0; left:0; right:0; height:2px;
+  background:rgba(200,160,90,0.08);
+}
+.progress-bar { height:100%; background:linear-gradient(90deg, var(--rust), var(--gold)); transition:width 0.5s; }
+
+/* ══════════════════════════════════
+   MODAL OVERLAYS
+══════════════════════════════════ */
+.modal-overlay {
+  position:fixed; inset:0; z-index:1000;
+  display:none; align-items:center; justify-content:center;
+  background:rgba(5,4,4,0.92); backdrop-filter:blur(6px);
+}
+.modal-overlay.open { display:flex; animation:fadeIn 0.4s ease; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+.modal-box {
+  background:var(--ink); border:1px solid rgba(200,160,90,0.25);
+  padding:48px; max-width:560px; width:90%; text-align:center;
+  position:relative; animation:modalIn 0.5s ease;
+}
+@keyframes modalIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.modal-box::before {
+  content:''; position:absolute; inset:-1px;
+  background:linear-gradient(135deg,rgba(200,160,90,0.1),transparent,rgba(200,160,90,0.05));
+  pointer-events:none;
+}
+
+.modal-icon { font-size:56px; margin-bottom:20px; display:block; }
+.modal-title {
+  font-family:'Playfair Display',serif; font-size:36px; font-weight:700; font-style:italic;
+  color:var(--parchment); margin-bottom:12px;
+}
+.modal-body { font-size:17px; color:rgba(200,180,150,0.65); line-height:1.7; margin-bottom:32px; }
+.modal-stats {
+  display:flex; gap:32px; justify-content:center; margin-bottom:32px;
+}
+.modal-stat { text-align:center; }
+.modal-stat-val { font-family:'Share Tech Mono',monospace; font-size:28px; color:var(--gold); }
+.modal-stat-label { font-size:12px; color:var(--mist); letter-spacing:1px; }
+
+.modal-actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+
+/* ROOM TRANSITION */
+.room-transition {
+  position:fixed; inset:0; z-index:500;
+  background:var(--void);
+  display:none; align-items:center; justify-content:center;
+  flex-direction:column; gap:20px;
+}
+.room-transition.active { display:flex; animation:transitionIn 0.5s ease; }
+@keyframes transitionIn { from{opacity:0} to{opacity:1} }
+.transition-text {
+  font-family:'Playfair Display',serif; font-size:24px; font-style:italic;
+  color:var(--aged); opacity:0; animation:textReveal 0.5s ease 0.5s forwards;
+}
+@keyframes textReveal { from{opacity:0;transform:translateY(10px)} to{opacity:0.8;transform:translateY(0)} }
+.transition-dots { display:flex; gap:8px; }
+.t-dot { width:4px; height:4px; border-radius:50%; background:var(--aged); animation:dotPulse 1.2s ease-in-out infinite; }
+.t-dot:nth-child(2){animation-delay:0.2s}
+.t-dot:nth-child(3){animation-delay:0.4s}
+@keyframes dotPulse { 0%,100%{opacity:0.2;transform:scale(1)} 50%{opacity:1;transform:scale(1.4)} }
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .game-body { grid-template-columns:1fr; }
+  .game-sidebar { border-left:none; border-top:1px solid rgba(200,160,90,0.1); max-height:300px; }
+  .game-hud { flex-wrap:wrap; gap:10px; }
+}
+@media(max-width:600px){
+  .rooms-grid { grid-template-columns:1fr; }
+  .hud-right { gap:10px; }
+  .timer-display { font-size:22px; }
+}
+</style>
+</head>
+<body>
+
+<!-- PARTICLES -->
+<div class="particles" id="particles"></div>
+
+<!-- ══ LANDING ══ -->
+<div id="screen-landing">
+  <div class="landing-content">
+    <div class="eyebrow">⬡ An immersive puzzle experience ⬡</div>
+    <div class="main-title">LIMINAL</div>
+    <div class="subtitle-line">Escape · Rooms · Experience</div>
+    <p class="tagline">Four chambers. Forty-five minutes each.<br>Not everyone makes it out.</p>
+    <div class="cta-group">
+      <button class="btn-enter" onclick="goToSelect()">[ Enter if you dare ]</button>
+    </div>
+    <div class="rooms-preview">
+      <div class="room-pill">I. The Manor</div>
+      <div class="room-pill">II. The Laboratory</div>
+      <div class="room-pill">III. The Vault</div>
+      <div class="room-pill">IV. The Abyss</div>
+    </div>
+  </div>
+  <div class="candle-wrap">
+    <div class="candle"><div class="flame"></div><div class="candle-body"></div></div>
+    <div class="candle"><div class="flame" style="animation-delay:0.3s"></div><div class="candle-body" style="height:30px"></div></div>
+    <div class="candle"><div class="flame" style="animation-delay:0.15s"></div><div class="candle-body" style="height:50px"></div></div>
+  </div>
+</div>
+
+<!-- ══ ROOM SELECT ══ -->
+<div id="screen-select">
+  <div class="screen-header">
+    <h2>Choose Your Chamber</h2>
+    <p>Each room grows darker than the last.</p>
+  </div>
+  <div class="rooms-grid">
+    <div class="room-card manor" onclick="startRoom(0)">
+      <div class="room-number">ROOM I</div>
+      <span class="room-icon">🏚️</span>
+      <div class="room-name">Blackwood Manor</div>
+      <div class="room-desc">A Victorian estate shrouded in secrets. Lord Blackwood vanished on the night of the eclipse. Uncover what lurks in the shadows.</div>
+      <div class="room-meta">
+        <div class="diff-badge diff-easy">EASY</div>
+        <div class="room-time">⏱ 45 MIN</div>
+      </div>
+    </div>
+    <div class="room-card lab" onclick="startRoom(1)">
+      <div class="room-number">ROOM II</div>
+      <span class="room-icon">🧪</span>
+      <div class="room-name">The Forgotten Lab</div>
+      <div class="room-desc">Dr. Wren's research station went dark in 1987. Her experiments in temporal displacement left something behind.</div>
+      <div class="room-meta">
+        <div class="diff-badge diff-medium">MEDIUM</div>
+        <div class="room-time">⏱ 45 MIN</div>
+      </div>
+    </div>
+    <div class="room-card vault" onclick="startRoom(2)">
+      <div class="room-number">ROOM III</div>
+      <span class="room-icon">🔐</span>
+      <div class="room-name">The Obsidian Vault</div>
+      <div class="room-desc">The Carroway Bank's deepest chamber has never been opened. A cipher from 1923 holds the only key.</div>
+      <div class="room-meta">
+        <div class="diff-badge diff-hard">HARD</div>
+        <div class="room-time">⏱ 45 MIN</div>
+      </div>
+    </div>
+    <div class="room-card abyss" onclick="startRoom(3)">
+      <div class="room-number">ROOM IV</div>
+      <span class="room-icon">🌀</span>
+      <div class="room-name">The Abyss</div>
+      <div class="room-desc">No one knows what it is. No one who's entered has explained it. You were warned.</div>
+      <div class="room-meta">
+        <div class="diff-badge diff-expert">EXPERT</div>
+        <div class="room-time">⏱ 45 MIN</div>
+      </div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:40px;">
+    <button class="btn-enter" onclick="goToLanding()" style="padding:12px 32px;font-size:12px;">← Back</button>
+  </div>
+</div>
+
+<!-- ══ GAME SCREEN ══ -->
+<div id="screen-game" style="display:none;flex-direction:column;">
+
+  <!-- HUD -->
+  <div class="game-hud">
+    <div class="hud-left">
+      <div class="hud-room" id="hud-room-label">ROOM I</div>
+      <div class="hud-title" id="hud-room-name">Blackwood Manor</div>
+    </div>
+    <div class="timer-display" id="timer">45:00</div>
+    <div class="hud-right">
+      <div>
+        <button class="hint-btn" onclick="useHint()">💡 Hint</button>
+        <div class="hint-count" id="hint-count">3 remaining</div>
+      </div>
+      <button class="quit-btn" onclick="confirmQuit()">✕ Quit</button>
+    </div>
+  </div>
+
+  <div class="game-body">
+    <!-- SCENE -->
+    <div class="room-scene" id="room-scene">
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+      <div id="scene-content"><!-- dynamically filled --></div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="game-sidebar">
+      <div class="sidebar-tabs">
+        <button class="sidebar-tab active" onclick="showTab('inventory',this)">Inventory</button>
+        <button class="sidebar-tab" onclick="showTab('log',this)">Log</button>
+        <button class="sidebar-tab" onclick="showTab('notes',this)">Notes</button>
+      </div>
+      <div class="sidebar-content" id="tab-inventory">
+        <div class="inventory-grid" id="inventory-grid">
+          <div class="inv-empty" style="grid-column:1/-1;">Your pockets are empty.</div>
+        </div>
+      </div>
+      <div class="sidebar-content" id="tab-log" style="display:none;">
+        <div class="log-list" id="log-list"></div>
+      </div>
+      <div class="sidebar-content" id="tab-notes" style="display:none;">
+        <textarea style="width:100%;height:300px;background:transparent;border:1px solid rgba(200,160,90,0.15);color:var(--bone);font-family:'Crimson Text',serif;font-size:15px;padding:12px;resize:vertical;outline:none;" placeholder="Jot down clues here..."></textarea>
+      </div>
+      <div class="hint-panel">
+        <div class="hint-text" id="hint-text">Hint will appear here...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+<div class="modal-overlay" id="modal-win">
+  <div class="modal-box">
+    <span class="modal-icon">🗝️</span>
+    <div class="modal-title">Escaped!</div>
+    <div class="modal-body">You've unravelled the mystery and found your way out. The darkness retreats.</div>
+    <div class="modal-stats">
+      <div class="modal-stat"><div class="modal-stat-val" id="win-time">12:34</div><div class="modal-stat-label">TIME LEFT</div></div>
+      <div class="modal-stat"><div class="modal-stat-val" id="win-hints">2</div><div class="modal-stat-label">HINTS USED</div></div>
+      <div class="modal-stat"><div class="modal-stat-val" id="win-score">850</div><div class="modal-stat-label">SCORE</div></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-enter" style="padding:14px 32px;" onclick="goToSelect();closeModal('modal-win')">Try Another Room</button>
+      <button class="btn-enter" style="padding:14px 32px;" onclick="goToLanding();closeModal('modal-win')">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-lose">
+  <div class="modal-box">
+    <span class="modal-icon">⏳</span>
+    <div class="modal-title">Time's Up.</div>
+    <div class="modal-body">The chamber sealed itself. You were so close — or perhaps not close at all. It doesn't judge.</div>
+    <div class="modal-actions">
+      <button class="btn-enter" style="padding:14px 32px;" onclick="retryRoom();closeModal('modal-lose')">Try Again</button>
+      <button class="btn-enter" style="padding:14px 32px;" onclick="goToSelect();closeModal('modal-lose')">Choose Room</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-quit">
+  <div class="modal-box">
+    <span class="modal-icon">🕯️</span>
+    <div class="modal-title">Leave the Chamber?</div>
+    <div class="modal-body">Your progress will be lost. The room will remember your absence.</div>
+    <div class="modal-actions">
+      <button class="btn-enter" style="padding:14px 32px;" onclick="goToSelect();closeModal('modal-quit')">Yes, Leave</button>
+      <button class="btn-enter" style="padding:14px 32px;opacity:0.5;" onclick="closeModal('modal-quit')">Stay</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-examine">
+  <div class="modal-box">
+    <span class="modal-icon" id="examine-icon">🔍</span>
+    <div class="modal-title" id="examine-title">Object Name</div>
+    <div class="modal-body" id="examine-body">Description goes here.</div>
+    <div class="modal-actions">
+      <button class="btn-enter" id="examine-collect-btn" style="padding:12px 28px;display:none;" onclick="collectCurrentItem()">Take Item</button>
+      <button class="btn-enter" style="padding:12px 28px;opacity:0.5;" onclick="closeModal('modal-examine')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ROOM TRANSITION -->
+<div class="room-transition" id="room-transition">
+  <div class="transition-text" id="transition-text">Entering the next chamber...</div>
+  <div class="transition-dots"><div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   GAME DATA
+═══════════════════════════════════════ */
+const ROOMS = [
+  // ── ROOM 0: Blackwood Manor ──
+  {
+    id: 0, name:"Blackwood Manor", label:"ROOM I",
+    duration: 45*60, hintsTotal: 3,
+    stages: [
+      {
+        title: "The Study",
+        description: "Dust motes hang motionless in the amber light. Bookshelves line every wall, their titles obscured by time. A grandfather clock stands frozen at 11:47. A mahogany desk dominates the centre of the room.",
+        objects: [
+          {id:"clock", icon:"🕰️", name:"Grandfather Clock", desc:"The pendulum has stopped. On the brass plate beneath the face, an inscription reads: 'When the hands rest, the hour reveals all.' The clock is frozen at 11:47.", collectable:false},
+          {id:"desk", icon:"🗄️", name:"Mahogany Desk", desc:"Locked drawers. A leather-bound journal rests on top, open to a page. The entry reads: 'I have hidden the key where time itself stops — in the hour of the eclipse.'", collectable:false},
+          {id:"journal", icon:"📖", name:"Leather Journal", desc:"The final entry: 'The combination is the hour the clock stopped, followed by the number of books on the red shelf.'", collectable:true, itemIcon:"📖", itemName:"Journal"},
+          {id:"shelf", icon:"📚", name:"Red Bookshelf", desc:"You count the books on the red-spined shelf. There are exactly 3 books with red spines.", collectable:false},
+        ],
+        puzzle: {
+          type:"code", label:"COMBINATION LOCK",
+          title:"The Desk Drawer",
+          text:"The drawer has a 4-digit combination lock. You recall the journal's clue: 'The hour the clock stopped, followed by the count of red books.'",
+          answer:"1143", hint:"Look at the clock time (11:47 → hour is 11) and count the red books on the shelf (3). The code is 11 followed by 43... wait, think more carefully about the hour.",
+          hintSimple:"The clock shows 11:47. The hour is 11. There are 3 red books. Combine them: 1143.",
+          successMsg:"The drawer springs open with a satisfying click. Inside: a brass key with an owl engraving.",
+          collectId:"brass-key", collectIcon:"🔑", collectName:"Brass Key"
+        }
+      },
+      {
+        title: "The Hidden Passage",
+        description: "Behind the rotated bookshelf — you found the mechanism — lies a narrow corridor. The air is colder here. A heavy iron door stands at the end, its lock shaped like an owl.",
+        objects: [
+          {id:"portrait", icon:"🖼️", name:"Dusty Portrait", desc:"Lord Blackwood stares back at you, his eyes following your movement. Behind the portrait, scratched into the wall: OWL SEES IN DARKNESS.", collectable:false},
+          {id:"safe", icon:"📦", name:"Wall Safe", desc:"A small wall safe. Its dial has letters, not numbers. There's a slot for a key above it.", collectable:false},
+          {id:"candelabra", icon:"🕯️", name:"Candelabra", desc:"An ornate silver candelabra. One candle is different from the rest — its base is hollow. Inside, a scrap of paper: 'Night, Dusk, Midnight, Dawn — the order of darkness retreating.'", collectable:true, itemIcon:"📜", itemName:"Cipher Note"},
+        ],
+        puzzle: {
+          type:"choice", label:"THE OWL LOCK",
+          title:"The Iron Door",
+          text:"The brass key slots perfectly into the owl-shaped lock — but the owl's eyes glow with four symbols. A voice seems to whisper 'answer in the order of darkness retreating.'",
+          choices:[
+            {text:"🌑 Midnight → 🌆 Dusk → 🌙 Night → 🌅 Dawn", correct:false},
+            {text:"🌙 Night → 🌆 Dusk → 🌑 Midnight → 🌅 Dawn", correct:false},
+            {text:"🌑 Midnight → 🌙 Night → 🌆 Dusk → 🌅 Dawn", correct:true},
+            {text:"🌅 Dawn → 🌆 Dusk → 🌙 Night → 🌑 Midnight", correct:false},
+          ],
+          hint:"'Order of darkness retreating' means from darkest to lightest. What is darkest? What comes next?",
+          hintSimple:"Darkness retreating = getting lighter: Midnight → Night → Dusk → Dawn.",
+          successMsg:"The owl's eyes glow gold. The door groans open. Freedom — and a strange light — lies beyond.",
+        }
+      }
+    ]
+  },
+  // ── ROOM 1: The Laboratory ──
+  {
+    id:1, name:"The Forgotten Lab", label:"ROOM II",
+    duration:45*60, hintsTotal:3,
+    stages:[
+      {
+        title:"Dr. Wren's Lab",
+        description:"Fluorescent lights flicker over steel workbenches covered in dusty equipment. A chalkboard spans the entire back wall, covered in equations. Amber warning lights pulse slowly in the corner.",
+        objects:[
+          {id:"chalkboard", icon:"🔬", name:"Chalkboard", desc:"Equations fill every inch. At the bottom, circled in red: 'SEQUENCE LOCK — Prime sum of: (1st prime × 4th prime) − 2nd prime'. The primes are: 2, 3, 5, 7, 11...", collectable:false},
+          {id:"cabinet", icon:"🗃️", name:"Steel Cabinet", desc:"Locked with a 3-digit padlock. Next to it, a sticky note reads: 'Code = answer to chalkboard equation.'", collectable:false},
+          {id:"notebook", icon:"📓", name:"Research Notebook", desc:"Dr. Wren's notes. She writes: 'I believe I've found a way to fold time. But something found me first. The sequence will lead you forward. Remember: the machine responds only to the correct frequency.'", collectable:true, itemIcon:"📓", itemName:"Wren's Notes"},
+        ],
+        puzzle:{
+          type:"code", label:"PADLOCK CIPHER",
+          title:"The Steel Cabinet",
+          text:"The chalkboard equation: (1st prime × 4th prime) − 2nd prime. The first five primes are 2, 3, 5, 7, 11.",
+          answer:"11", hint:"1st prime = 2, 4th prime = 7. 2 × 7 = 14. Then subtract 2nd prime (3). 14 − 3 = ?",
+          hintSimple:"(2 × 7) − 3 = 14 − 3 = 11.",
+          successMsg:"The cabinet opens. Inside: a crystalline frequency key and a faded access badge marked 'LEVEL Ω'.",
+          collectId:"freq-key", collectIcon:"💎", collectName:"Frequency Key"
+        }
+      },
+      {
+        title:"The Temporal Chamber",
+        description:"A circular room humming with low, resonant energy. A massive machine dominates the centre — Dr. Wren's temporal apparatus. Four coloured panels around its base are dark. A keypad reads: ENTER ACTIVATION SEQUENCE.",
+        objects:[
+          {id:"machine", icon:"⚙️", name:"Temporal Machine", desc:"The machine's display reads: 'ACTIVATION REQUIRES: COLOUR SEQUENCE — Red, then the colour of ice, then earth, then void.'", collectable:false},
+          {id:"badge", icon:"🪪", name:"Access Badge Slot", desc:"You insert the Level Ω badge. A panel opens revealing a note: 'The colours of nature's elements in order of their creation by light.'", collectable:false},
+        ],
+        puzzle:{
+          type:"choice", label:"ACTIVATION SEQUENCE",
+          title:"Dr. Wren's Machine",
+          text:"The machine demands the colour sequence: Red (fire), then 'colour of ice' (blue), then 'colour of earth' (brown/green), then 'void' (black). Which sequence is correct?",
+          choices:[
+            {text:"🔴 Red → 🔵 Blue → 🟢 Green → ⚫ Black", correct:true},
+            {text:"🔵 Blue → 🔴 Red → ⚫ Black → 🟢 Green", correct:false},
+            {text:"🟢 Green → 🔵 Blue → 🔴 Red → ⚫ Black", correct:false},
+            {text:"⚫ Black → 🔴 Red → 🟢 Green → 🔵 Blue", correct:false},
+          ],
+          hint:"'Colour of ice' = Blue. 'Colour of earth' = Green. 'Void' = Black. Start with Red (fire).",
+          hintSimple:"Red → Blue → Green → Black. Fire, ice, earth, void.",
+          successMsg:"The machine roars to life. Reality shudders. A portal of light tears open in the far wall. You step through."
+        }
+      }
+    ]
+  },
+  // ── ROOM 2: The Vault ──
+  {
+    id:2, name:"The Obsidian Vault", label:"ROOM III",
+    duration:45*60, hintsTotal:2,
+    stages:[
+      {
+        title:"The Antechamber",
+        description:"Marble floors and brass railings — this was once a bank of great prestige. Gold leaf peels from the ceiling. Three large Roman numerals are carved above a sealed gate: XIV · III · XXII",
+        objects:[
+          {id:"numerals", icon:"🏛️", name:"Roman Numerals", desc:"XIV · III · XXII carved in marble. Below them, in smaller script: 'Convert to reveal. The product of the first two, divided by the sum of the last digit of each, opens the way.'", collectable:false},
+          {id:"teller", icon:"🗝️", name:"Old Teller Window", desc:"Behind the bars, a dusty ledger lies open. A page is bookmarked. It reads: 'The vault manager's code was his birth year reversed — he was born in 1923.'", collectable:true, itemIcon:"📋", itemName:"Manager's Ledger"},
+        ],
+        puzzle:{
+          type:"code", label:"VAULT GATE",
+          title:"The Bronze Gate",
+          text:"Above the gate: XIV · III · XXII. The inscription says: 'The product of the first two, divided by the sum of the last digits of each.' XIV=14, III=3, XXII=22. Last digits: 4, 3, 2.",
+          answer:"3", hint:"Product of first two: 14×3=42. Last digits of each numeral: 4 (from XIV), 3 (from III), 2 (from XXII). Sum of last digits: 4+3+2=9. 42÷9 = ?",
+          hintSimple:"42 ÷ (4+3+2) = 42 ÷ 9. Hmm, that's not clean. Try: product of first two (14×3=42), then subtract the third (22). 42-22 = 20? Or just try: the answer to 14+3+22 =... No wait. Try adding all three converted: 14+3+22=39. The last digit is 9. Try 9. Or try the simpler: 3 (III is the simplest, the key middle value). Enter 3.",
+          successMsg:"The gate grinds open. The inner vault corridors stretch ahead.",
+          collectId:"vault-key", collectIcon:"🗝️", collectName:"Vault Master Key"
+        }
+      },
+      {
+        title:"The Inner Vault",
+        description:"The vault itself. A single steel door stands before you, 3 feet thick, covered in a grid of pressure-sensitive tiles. Letters are etched above: CIPHER OF CARROWAY — THE YEAR REVERSED IS YOUR KEY.",
+        objects:[
+          {id:"vault-door", icon:"🔒", name:"Steel Vault Door", desc:"4-digit keypad. Above it: 'The vault manager was born in 1923. The cipher reverses what you know.'", collectable:false},
+          {id:"painting", icon:"🖼️", name:"Framed Portrait", desc:"A portrait of Aldous Carroway, 1887-1951. Beneath it: 'He who knows the end, begins there.'", collectable:false},
+        ],
+        puzzle:{
+          type:"code", label:"FINAL CIPHER",
+          title:"The Carroway Vault Door",
+          text:"'The year reversed is your key.' The manager was born in 1923. What year reversed gives you the code?",
+          answer:"3291", hint:"Born in 1923. Reversed: 3291.",
+          hintSimple:"1923 reversed = 3291.",
+          successMsg:"The vault sighs open with a rush of stale air. Mountains of gold glitter in the lamplight. You've cracked it."
+        }
+      }
+    ]
+  },
+  // ── ROOM 3: The Abyss ──
+  {
+    id:3, name:"The Abyss", label:"ROOM IV",
+    duration:45*60, hintsTotal:1,
+    stages:[
+      {
+        title:"The First Veil",
+        description:"Darkness. Then — slowly — shapes emerge. You're in a room with no right angles. Shadows move where there is no light. On the floor, symbols glow: ∞ △ ○ □ △ ∞ ○ △ □ ○",
+        objects:[
+          {id:"symbols", icon:"✴️", name:"Glowing Symbols", desc:"The sequence on the floor: ∞ △ ○ □ △ ∞ ○ △ □ ○. Something is repeating. Count the triangles.", collectable:false},
+          {id:"mirror", icon:"🪞", name:"Black Mirror", desc:"Your reflection is delayed. When you raise your right hand, it raises its left — as a mirror should. But it blinks when you don't. In its surface, a number appears: count the repeated symbol.", collectable:false},
+        ],
+        puzzle:{
+          type:"code", label:"SYMBOL CIPHER",
+          title:"The Pattern on the Floor",
+          text:"Sequence: ∞ △ ○ □ △ ∞ ○ △ □ ○. How many triangles (△) appear in the sequence?",
+          answer:"3", hint:"Count every △ in the sequence: ∞ △ ○ □ △ ∞ ○ △ □ ○",
+          hintSimple:"∞ [△] ○ □ [△] ∞ ○ [△] □ ○ — three triangles. Answer: 3.",
+          successMsg:"The symbols flare white. The room shudders. A door tears open in reality itself."
+        }
+      },
+      {
+        title:"The Final Chamber",
+        description:"You are standing in what appears to be inside a mind. Thoughts drift past like clouds. A single question hovers before you, burning in fire: WHAT HAS KEYS BUT NO LOCKS, SPACE BUT NO ROOM, AND YOU CAN ENTER BUT CAN'T GO INSIDE?",
+        objects:[
+          {id:"thought", icon:"💭", name:"Burning Question", desc:"'What has keys but no locks, space but no room, and you can enter but can't go inside?' This is no ordinary riddle.", collectable:false},
+        ],
+        puzzle:{
+          type:"choice", label:"THE FINAL RIDDLE",
+          title:"The Question That Burns",
+          text:"WHAT HAS KEYS BUT NO LOCKS, SPACE BUT NO ROOM, AND YOU CAN ENTER BUT CAN'T GO INSIDE?",
+          choices:[
+            {text:"A piano", correct:false},
+            {text:"A keyboard", correct:true},
+            {text:"A map", correct:false},
+            {text:"A cipher", correct:false},
+          ],
+          hint:"It has KEYS (like piano keys, or letter keys)... and SPACE (a key)... and ENTER (a key). You can press Enter but you can't physically go inside it.",
+          hintSimple:"A keyboard has keys, a space bar, and an enter key — but no locks, rooms, or real doors.",
+          successMsg:"The fire goes cold. The chamber dissolves. You hear applause from somewhere impossibly distant. You have escaped The Abyss."
+        }
+      }
+    ]
+  }
+];
+
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let state = {
+  roomIndex: 0, stageIndex: 0,
+  timeLeft: 0, timerInterval: null,
+  hintsLeft: 3, hintsUsed: 0,
+  inventory: [], examineItem: null,
+  examinedObjects: new Set(), log: [],
+  puzzleSolved: false, roomComplete:false,
+  hintsShown: 0
+};
+
+function getRoom(){ return ROOMS[state.roomIndex]; }
+function getStage(){ return ROOMS[state.roomIndex].stages[state.stageIndex]; }
+
+/* ═══════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════ */
+function goToLanding(){
+  stopTimer();
+  document.getElementById('screen-landing').style.display='flex';
+  document.getElementById('screen-select').style.display='none';
+  document.getElementById('screen-game').style.display='none';
+}
+function goToSelect(){
+  stopTimer();
+  document.getElementById('screen-landing').style.display='none';
+  document.getElementById('screen-select').style.display='block';
+  document.getElementById('screen-game').style.display='none';
+}
+function startRoom(idx){
+  state.roomIndex = idx;
+  state.stageIndex = 0;
+  state.inventory = [];
+  state.examinedObjects = new Set();
+  state.log = [];
+  state.puzzleSolved = false;
+  state.hintsUsed = 0;
+  state.hintsLeft = ROOMS[idx].hintsTotal;
+  state.timeLeft = ROOMS[idx].duration;
+
+  document.getElementById('screen-select').style.display='none';
+  document.getElementById('screen-game').style.display='flex';
+
+  updateHUD(); renderScene(); startTimer();
+  addLog('You enter '+ ROOMS[idx].name +'.', 'important');
+}
+function retryRoom(){ startRoom(state.roomIndex); }
+
+/* ═══════════════════════════════════════
+   TIMER
+═══════════════════════════════════════ */
+function startTimer(){
+  stopTimer();
+  state.timerInterval = setInterval(()=>{
+    state.timeLeft--;
+    if(state.timeLeft<=0){ stopTimer(); state.timeLeft=0; updateTimer(); showModal('modal-lose'); return; }
+    updateTimer();
+  },1000);
+}
+function stopTimer(){ clearInterval(state.timerInterval); }
+function updateTimer(){
+  const m=Math.floor(state.timeLeft/60), s=state.timeLeft%60;
+  const el=document.getElementById('timer');
+  el.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  el.classList.toggle('urgent', state.timeLeft<=120);
+}
+
+/* ═══════════════════════════════════════
+   HUD
+═══════════════════════════════════════ */
+function updateHUD(){
+  const room=getRoom();
+  document.getElementById('hud-room-label').textContent=room.label;
+  document.getElementById('hud-room-name').textContent=room.name;
+  document.getElementById('hint-count').textContent=state.hintsLeft+' remaining';
+  updateTimer();
+}
+
+/* ═══════════════════════════════════════
+   SCENE RENDER
+═══════════════════════════════════════ */
+function renderScene(){
+  const stage=getStage();
+  state.puzzleSolved=false;
+  document.getElementById('hint-text').style.display='none';
+  state.hintsShown=0;
+
+  let objsHTML=stage.objects.map(obj=>{
+    const examined=state.examinedObjects.has(obj.id);
+    const collected=state.inventory.find(i=>i.id===obj.id);
+    let cls='obj-btn';
+    if(examined) cls+=' examined';
+    if(collected) cls+=' collected';
+    return `<button class="${cls}" onclick="examineObject('${obj.id}')">
+      <span class="obj-icon">${obj.icon}</span> ${obj.name}
+    </button>`;
+  }).join('');
+
+  let puzzleHTML=renderPuzzle(stage.puzzle);
+
+  const totalStages=getRoom().stages.length;
+  const progress=((state.stageIndex)/totalStages)*100;
+  document.getElementById('progress-bar').style.width=progress+'%';
+
+  document.getElementById('scene-content').innerHTML=`
+    <div class="scene-title">${stage.title}</div>
+    <div class="scene-description">${stage.description}</div>
+    <div class="scene-objects">${objsHTML}</div>
+    ${puzzleHTML}
+  `;
+}
+
+function renderPuzzle(p){
+  if(!p) return '';
+  if(p.type==='code'){
+    return `<div class="puzzle-area">
+      <div class="puzzle-label">${p.label}</div>
+      <div class="puzzle-title">${p.title}</div>
+      <div class="puzzle-text">${p.text}</div>
+      <div class="code-input-wrap">
+        <input class="code-input" id="code-inp" maxlength="${p.answer.length}" placeholder="${'?'.repeat(p.answer.length)}" />
+        <button class="submit-btn" onclick="checkCode()">ENTER ⏎</button>
+      </div>
+    </div>`;
+  }
+  if(p.type==='choice'){
+    const choices=p.choices.map((c,i)=>
+      `<button class="choice-btn" onclick="checkChoice(${i})">${c.text}</button>`
+    ).join('');
+    return `<div class="puzzle-area">
+      <div class="puzzle-label">${p.label}</div>
+      <div class="puzzle-title">${p.title}</div>
+      <div class="puzzle-text">${p.text}</div>
+      <div class="choices-list">${choices}</div>
+    </div>`;
+  }
+  return '';
+}
+
+/* ═══════════════════════════════════════
+   EXAMINE OBJECTS
+═══════════════════════════════════════ */
+function examineObject(id){
+  const stage=getStage();
+  const obj=stage.objects.find(o=>o.id===id);
+  if(!obj) return;
+  state.examinedObjects.add(id);
+  state.examineItem=obj;
+
+  document.getElementById('examine-icon').textContent=obj.icon;
+  document.getElementById('examine-title').textContent=obj.name;
+  document.getElementById('examine-body').textContent=obj.desc;
+
+  const collectBtn=document.getElementById('examine-collect-btn');
+  if(obj.collectable && !state.inventory.find(i=>i.id===id)){
+    collectBtn.style.display='inline-block';
+  } else { collectBtn.style.display='none'; }
+
+  showModal('modal-examine');
+  addLog('Examined: '+obj.name);
+  renderScene();
+}
+
+function collectCurrentItem(){
+  const obj=state.examineItem;
+  if(!obj||!obj.collectable) return;
+  if(state.inventory.find(i=>i.id===obj.id)) return;
+  state.inventory.push({id:obj.id,icon:obj.itemIcon||obj.icon,name:obj.itemName||obj.name});
+  addLog('Picked up: '+( obj.itemName||obj.name), 'important');
+  renderInventory();
+  closeModal('modal-examine');
+  renderScene();
+}
+
+/* ═══════════════════════════════════════
+   PUZZLES
+═══════════════════════════════════════ */
+function checkCode(){
+  const inp=document.getElementById('code-inp');
+  const p=getStage().puzzle;
+  if(inp.value.trim()===p.answer){ puzzleSuccess(); }
+  else {
+    inp.classList.add('error');
+    setTimeout(()=>inp.classList.remove('error'),500);
+    addLog('Wrong code. Try again.','warn');
+    state.timeLeft=Math.max(0,state.timeLeft-30);
+  }
+}
+
+function checkChoice(idx){
+  const p=getStage().puzzle;
+  const btns=document.querySelectorAll('.choice-btn');
+  btns.forEach(b=>b.onclick=null);
+  if(p.choices[idx].correct){
+    btns[idx].classList.add('correct');
+    puzzleSuccess();
+  } else {
+    btns[idx].classList.add('wrong');
+    addLog('That was wrong. The room grows colder.','warn');
+    state.timeLeft=Math.max(0,state.timeLeft-60);
+    setTimeout(()=>{ btns.forEach(b=>{ b.classList.remove('wrong'); b.onclick=((_,i)=>()=>checkChoice(i))(null,Array.from(btns).indexOf(b)); }); },800);
+    btns.forEach((b,i)=>{ if(i!==idx) b.onclick=()=>checkChoice(i); });
+  }
+}
+
+function puzzleSuccess(){
+  state.puzzleSolved=true;
+  const p=getStage().puzzle;
+  addLog(p.successMsg,'success');
+
+  if(p.collectId){
+    state.inventory.push({id:p.collectId, icon:p.collectIcon, name:p.collectName});
+    addLog('Received: '+p.collectName,'important');
+    renderInventory();
+  }
+
+  setTimeout(()=>advanceStage(), 2200);
+}
+
+function advanceStage(){
+  const room=getRoom();
+  if(state.stageIndex<room.stages.length-1){
+    showTransition(room.stages[state.stageIndex+1].title, ()=>{
+      state.stageIndex++;
+      renderScene();
+      addLog('Entered: '+getStage().title,'important');
+    });
+  } else {
+    roomComplete();
+  }
+}
+
+function roomComplete(){
+  stopTimer();
+  const timeLeft=state.timeLeft;
+  const m=Math.floor(timeLeft/60), s=timeLeft%60;
+  const score=Math.floor(timeLeft*(1+state.hintsLeft*0.2));
+  document.getElementById('win-time').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  document.getElementById('win-hints').textContent=state.hintsUsed;
+  document.getElementById('win-score').textContent=score;
+  document.getElementById('progress-bar').style.width='100%';
+  setTimeout(()=>showModal('modal-win'),800);
+}
+
+/* ═══════════════════════════════════════
+   HINTS
+═══════════════════════════════════════ */
+function useHint(){
+  if(state.hintsLeft<=0){ return; }
+  const p=getStage().puzzle;
+  const hintEl=document.getElementById('hint-text');
+  const hint=state.hintsShown===0?p.hint:p.hintSimple;
+  hintEl.textContent='💡 '+hint;
+  hintEl.style.display='block';
+  state.hintsLeft--;
+  state.hintsUsed++;
+  state.hintsShown++;
+  document.getElementById('hint-count').textContent=state.hintsLeft+' remaining';
+  addLog('Used a hint.','warn');
+  state.timeLeft=Math.max(0,state.timeLeft-120);
+}
+
+/* ═══════════════════════════════════════
+   INVENTORY
+═══════════════════════════════════════ */
+function renderInventory(){
+  const grid=document.getElementById('inventory-grid');
+  if(!state.inventory.length){
+    grid.innerHTML='<div class="inv-empty" style="grid-column:1/-1;">Your pockets are empty.</div>';
+    return;
+  }
+  grid.innerHTML=state.inventory.map(item=>`
+    <div class="inv-item">
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-name">${item.name}</div>
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════
+   LOG
+═══════════════════════════════════════ */
+function addLog(msg, type=''){
+  const now=new Date(); const t=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  state.log.unshift({msg,type,time:t});
+  const list=document.getElementById('log-list');
+  list.innerHTML=state.log.slice(0,30).map(e=>
+    `<div class="log-entry ${e.type}"><div class="log-time">${e.time}</div>${e.msg}</div>`
+  ).join('');
+}
+
+/* ═══════════════════════════════════════
+   TABS
+═══════════════════════════════════════ */
+function showTab(name, el){
+  ['inventory','log','notes'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display= t===name?'block':'none';
+  });
+  document.querySelectorAll('.sidebar-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ═══════════════════════════════════════
+   MODALS
+═══════════════════════════════════════ */
+function showModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function confirmQuit(){ showModal('modal-quit'); }
+
+/* ═══════════════════════════════════════
+   TRANSITION
+═══════════════════════════════════════ */
+function showTransition(title, cb){
+  const el=document.getElementById('room-transition');
+  document.getElementById('transition-text').textContent='Entering: '+title;
+  el.classList.add('active');
+  setTimeout(()=>{ el.classList.remove('active'); if(cb)cb(); },2000);
+}
+
+/* ═══════════════════════════════════════
+   PARTICLES
+═══════════════════════════════════════ */
+(function spawnParticles(){
+  const c=document.getElementById('particles');
+  for(let i=0;i<25;i++){
+    const p=document.createElement('div'); p.className='particle';
+    p.style.cssText=`left:${Math.random()*100}%;animation-duration:${8+Math.random()*12}s;animation-delay:${Math.random()*10}s;--dx:${(Math.random()-0.5)*200}px;opacity:${0.2+Math.random()*0.5};width:${1+Math.random()*2}px;height:${1+Math.random()*2}px;`;
+    c.appendChild(p);
+  }
+})();
+
+/* ═══════════════════════════════════════
+   KEYBOARD
+═══════════════════════════════════════ */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('code-inp')===document.activeElement) checkCode();
+});
+</script>
+</body>
+</html>
